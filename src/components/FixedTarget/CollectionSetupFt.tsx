@@ -6,6 +6,7 @@ import {
   MenuItem,
   Select,
   Stack,
+  TextField,
   Tooltip,
 } from "@mui/material";
 import React from "react";
@@ -14,6 +15,7 @@ import { MapView } from "./FixedTargetMapComponents";
 import { RunPlanButton, AbortButton } from "#/blueapi/BlueapiComponents.tsx";
 import { ParameterInput } from "../ParameterInputs";
 import { pumpProbeMode, chipTypes, MapTypes } from "../params";
+import { forceString, useParsedPvConnection } from "#/pv/util.ts";
 
 type ParametersProps = {
   subDir: string;
@@ -80,10 +82,20 @@ export function CollectionSetupFt() {
   const [laserDelay, setLaserDelay] = React.useState<number>(0.0);
   const [prePump, setPrePumpExp] = React.useState<number>(0.0);
   const [checkerPattern, setChecked] = React.useState(false);
-  const [chipType, setChipType] = React.useState<string>(chipTypes[0]);
 
   const [mapType, setMapType] = React.useState<string>(MapTypes[0]);
   const [chipFormat, setChipFormat] = React.useState<number[]>([]);
+
+  const chipTypePv = String(
+    useParsedPvConnection({
+      pv: "ca://BL24I-MO-IOC-13:GP1",
+      label: "chip-type",
+      transformValue: forceString,
+    }),
+  );
+  const chipType =
+    chipTypes.find((chip) => chip.value === chipTypePv)?.label ??
+    chipTypes[0].label;
 
   return (
     <Box sx={{ flexGrow: 1, marginRight: 10, marginLeft: 10 }}>
@@ -165,31 +177,26 @@ export function CollectionSetupFt() {
         </Grid2>
         <Grid2 size={4.5}>
           <Stack direction={"column"} alignItems={"center"} spacing={1}>
-            <Tooltip title="Select the type of chip in use" placement="right">
-              <FormControl size="small" style={{ width: 150 }}>
-                <InputLabel id="chip-label">Chip Type</InputLabel>
-                <Select
-                  labelId="chip-label"
-                  id="chip"
-                  value={chipType}
-                  label="Chip Type"
-                  onChange={(e) => setChipType(String(e.target.value))}
-                >
-                  {chipTypes.map((chipType) => (
-                    <MenuItem key={chipType} value={chipType}>
-                      {chipType}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+            <Tooltip title="Set in the OAV view" placement="right">
+              <TextField
+                size="small"
+                label="Chip Type"
+                value={chipType ?? "Waiting for PV…"}
+                slotProps={{ input: { readOnly: true } }}
+                style={{ width: 150 }}
+              />
             </Tooltip>
-            <MapView
-              chipType={chipType}
-              mapType={mapType}
-              chipFormat={chipFormat}
-              setMapType={setMapType}
-              setChipFormat={setChipFormat}
-            />
+            {chipType ? (
+              <MapView
+                chipType={chipType}
+                mapType={mapType}
+                chipFormat={chipFormat}
+                setMapType={setMapType}
+                setChipFormat={setChipFormat}
+              />
+            ) : (
+              <div>Waiting for chip type…</div>
+            )}
           </Stack>
         </Grid2>
         <RunButtons
