@@ -29,8 +29,15 @@ vi.mock("./OAVDeviceSettings", () => {
     BacklightControl: vi.fn((props: { label: string }) => {
       return <div>{props.label}</div>;
     }),
+    ChipTypeControl: vi.fn((props: { label: string }) => {
+      return <div>{props.label}</div>;
+    }),
   };
 });
+
+vi.mock("./OAVCoordinateSystem", () => ({
+  CoordinateSystem: vi.fn(() => <div>Co-ordinate System Setup</div>),
+}));
 
 describe("OavMover Components", () => {
   beforeEach(() => {

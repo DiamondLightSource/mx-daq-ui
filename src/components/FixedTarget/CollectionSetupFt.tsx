@@ -7,6 +7,7 @@ import {
   Select,
   Stack,
   Tooltip,
+  Typography,
 } from "@mui/material";
 import React from "react";
 import { PumpProbeOptions } from "./PumpProbeComponents";
@@ -14,6 +15,7 @@ import { MapView } from "./FixedTargetMapComponents";
 import { RunPlanButton, AbortButton } from "#/blueapi/BlueapiComponents.tsx";
 import { ParameterInput } from "../ParameterInputs";
 import { pumpProbeMode, chipTypes, MapTypes } from "../params";
+import { forceString, useParsedPvConnection } from "#/pv/util.ts";
 
 type ParametersProps = {
   subDir: string;
@@ -22,7 +24,7 @@ type ParametersProps = {
   detDist: number;
   transFract: number;
   nShots: number;
-  chipType: string;
+  chipType: (typeof chipTypes)[number] | undefined;
   mapType: string;
   chipFormat: number[];
   checkerPattern: boolean;
@@ -49,7 +51,7 @@ function RunButtons(props: ParametersProps) {
             det_dist: props.detDist,
             transmission: props.transFract,
             n_shots: props.nShots,
-            chip_type: props.chipType,
+            chip_type: props.chipType?.value,
             map_type: props.mapType,
             chip_format: props.chipFormat,
             checker_pattern: props.checkerPattern,
@@ -60,6 +62,7 @@ function RunButtons(props: ParametersProps) {
           }}
           title="Start fixed target collection"
           btnSize="large"
+          disabled={!props.chipType}
         />
         <AbortButton />
       </Stack>
@@ -80,10 +83,18 @@ export function CollectionSetupFt() {
   const [laserDelay, setLaserDelay] = React.useState<number>(0.0);
   const [prePump, setPrePumpExp] = React.useState<number>(0.0);
   const [checkerPattern, setChecked] = React.useState(false);
-  const [chipType, setChipType] = React.useState<string>(chipTypes[0]);
 
   const [mapType, setMapType] = React.useState<string>(MapTypes[0]);
   const [chipFormat, setChipFormat] = React.useState<number[]>([]);
+
+  const chipTypePv = String(
+    useParsedPvConnection({
+      pv: "ca://BL24I-MO-IOC-13:GP1",
+      label: "chip-type",
+      transformValue: forceString,
+    }),
+  );
+  const chipType = chipTypes.find((chip) => chip.value === chipTypePv);
 
   return (
     <Box sx={{ flexGrow: 1, marginRight: 10, marginLeft: 10 }}>
@@ -164,32 +175,26 @@ export function CollectionSetupFt() {
           </Stack>
         </Grid2>
         <Grid2 size={4.5}>
-          <Stack direction={"column"} alignItems={"center"} spacing={1}>
-            <Tooltip title="Select the type of chip in use" placement="right">
-              <FormControl size="small" style={{ width: 150 }}>
-                <InputLabel id="chip-label">Chip Type</InputLabel>
-                <Select
-                  labelId="chip-label"
-                  id="chip"
-                  value={chipType}
-                  label="Chip Type"
-                  onChange={(e) => setChipType(String(e.target.value))}
-                >
-                  {chipTypes.map((chipType) => (
-                    <MenuItem key={chipType} value={chipType}>
-                      {chipType}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+          <Stack direction={"column"} alignItems={"center"} spacing={2}>
+            <Tooltip title="Set in the OAV view" placement="right">
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Current Chip Type
+                </Typography>
+                <Typography variant="h6">{chipType?.label}</Typography>
+              </Box>
             </Tooltip>
-            <MapView
-              chipType={chipType}
-              mapType={mapType}
-              chipFormat={chipFormat}
-              setMapType={setMapType}
-              setChipFormat={setChipFormat}
-            />
+            {chipType ? (
+              <MapView
+                chipType={chipType.label}
+                mapType={mapType}
+                chipFormat={chipFormat}
+                setMapType={setMapType}
+                setChipFormat={setChipFormat}
+              />
+            ) : (
+              <div>Waiting for chip type…</div>
+            )}
           </Stack>
         </Grid2>
         <RunButtons

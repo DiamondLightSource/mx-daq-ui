@@ -13,6 +13,8 @@ import React from "react";
 import oxfordChipDiagram from "#/assets/Oxford Chip Diagram.excalidraw.svg";
 import { containedButtonStyles } from "#/blueapi/BlueapiComponentsStyling.ts";
 import { RunPlanButton } from "#/blueapi/BlueapiComponents.tsx";
+import { forceString, useParsedPvConnection } from "#/pv/util.ts";
+import { chipTypes } from "#/components/params.ts";
 
 type PlanButton = {
   label: string;
@@ -22,6 +24,16 @@ type PlanButton = {
 };
 
 export function CoordinateSystem() {
+  const chipTypePv = String(
+    useParsedPvConnection({
+      pv: "ca://BL24I-MO-IOC-13:GP1",
+      label: "chip-type",
+      transformValue: forceString,
+    }),
+  );
+
+  const chipType = chipTypes.find((chip) => chip.value === chipTypePv)?.value;
+
   const coordinateSystemSetup: PlanButton[] = [
     {
       label: "Go to origin",
@@ -29,18 +41,22 @@ export function CoordinateSystem() {
       planParams: { place: "zero" },
       title: "Go to Fiducial 0",
     },
-    {
-      label: "Go to Fiducial1",
-      planName: "moveto",
-      planParams: { place: "f1" },
-      title: "Go to Fiducial 1",
-    },
-    {
-      label: "Go to Fiducial2",
-      planName: "moveto",
-      planParams: { place: "f2" },
-      title: "Go to Fiducial 2",
-    },
+    ...(chipType !== undefined
+      ? [
+          {
+            label: "Go to Fiducial1",
+            planName: "moveto",
+            planParams: { place: "f1", chiptype: chipType },
+            title: "Go to Fiducial 1",
+          },
+          {
+            label: "Go to Fiducial2",
+            planName: "moveto",
+            planParams: { place: "f2", chiptype: chipType },
+            title: "Go to Fiducial 2",
+          },
+        ]
+      : []),
     {
       label: "Set Fiducial0",
       planName: "gui_set_fiducial_0",
@@ -83,9 +99,8 @@ export function CoordinateSystem() {
       </Divider>
       <Grid2 container rowSpacing={1} spacing={0.5}>
         {coordinateSystemSetup.map((button) => (
-          <Grid2 size={4}>
+          <Grid2 size={4} key={button.label}>
             <RunPlanButton
-              key={button.label}
               btnLabel={button.label}
               planName={button.planName}
               planParams={button.planParams}

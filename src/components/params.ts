@@ -1,4 +1,10 @@
-export const chipTypes = ["Oxford", "OxfordInner", "Custom", "MISP"];
+export const chipTypes = [
+  { label: "Oxford", value: "0" },
+  { label: "OxfordInner", value: "1" },
+  { label: "Custom", value: "2" },
+  { label: "Minichip", value: "3" },
+  { label: "MISP", value: "4" },
+] as const;
 
 export const MapTypes = ["Full Chip", "Lite"];
 
