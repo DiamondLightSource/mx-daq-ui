@@ -5,10 +5,12 @@ import { submitAndRunPlanImmediately } from "#/blueapi/blueapi.ts";
 import type { PvDescription } from "#/pv/types.ts";
 import { parseInstrumentSession, readVisitFromPv } from "#/blueapi/visit.ts";
 
+type Choice = string | { label: string; value: string };
+
 type SelectionProps = PvDescription & {
   id: string;
   plan_name: string;
-  choices: string[];
+  choices: readonly Choice[];
 };
 
 /** Custom component for a dropdown selection which runs a plan unpon every change event
@@ -38,6 +40,10 @@ export function SelectionWithPlanRunner(props: SelectionProps) {
     });
   };
 
+  const options = props.choices.map((choice) =>
+    typeof choice === "string" ? { label: choice, value: choice } : choice,
+  );
+
   return (
     <FormControl size="small" style={{ width: 200 }}>
       <InputLabel id={props.label}>{props.id}</InputLabel>
@@ -48,9 +54,9 @@ export function SelectionWithPlanRunner(props: SelectionProps) {
         label={props.label}
         onChange={(e) => handleChange(String(e.target.value))}
       >
-        {props.choices.map((choice) => (
-          <MenuItem key={choice} value={choice}>
-            {choice}
+        {options.map((option) => (
+          <MenuItem key={option.value} value={option.value}>
+            {option.label}
           </MenuItem>
         ))}
       </Select>
