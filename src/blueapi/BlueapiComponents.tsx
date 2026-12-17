@@ -146,7 +146,9 @@ export function RunPlanButton(props: RunPlanButtonProps) {
                 // a console they may not have open.
                 `Failed to run plan ${props.planName}: ${describeError(error)}`,
           );
-          console.error(`Failed to run plan ${props.planName}. Reason: ${error}`);
+          console.error(
+            `Failed to run plan ${props.planName}. Reason: ${error}`,
+          );
           // blueapi has just contradicted the readiness check, so re-read the worker
           // state rather than leaving the button enabled until the next idle poll.
           refreshWorkerState();
